@@ -72,6 +72,7 @@ local ents_methods, ent_meta, ewrap, eunwrap = instance.Types.Entity.Methods, in
 local nextbot_library, nb_meta, nb_methods = instance.Libraries.nextbot, instance.Types.NextBot, instance.Types.NextBot.Methods
 local vec_meta, vwrap, vunwrap = instance.Types.Vector, instance.Types.Vector.Wrap, instance.Types.Vector.Unwrap
 local navarea_methods, navarea_meta, navwrap, navunwrap = instance.Types.NavArea.Methods, instance.Types.NavArea, instance.Types.NavArea.Wrap, instance.Types.NavArea.Unwrap
+local lnavunwrap = instance.Types.LockedNavArea.Unwrap
 local nbwrap, nbunwrap = instance.Types.NextBot.Wrap, instance.Types.NextBot.Unwrap
 
 local vunwrap1, vunwrap2
@@ -455,7 +456,7 @@ end
 --- Adds a callback function that will be run when the nextbot enters a new nav area.
 -- @server
 -- @param string id The unique ID this callback will use.
--- @param function func The function to run when the NB enters a new nav area. The arguments are: (Old Nav Area, New Nav Area)
+-- @param function func The function to run when the NB enters a new nav area. The arguments are: (Old LockedNavArea, New LockedNavArea)
 function nb_methods:addNavChangeCallback(id, func)
 	checkluatype(id, TYPE_STRING)
 	checkluatype(func, TYPE_FUNCTION)
@@ -677,7 +678,7 @@ end
 -- @return boolean Whether this nextbot can traverse given NavArea.
 function nb_methods:isAreaTraversable(nav)
 	local nb = nbunwrap(self)
-	local unav = navunwrap(nav)
+	local unav = lnavunwrap(nav)
 
 	return Ent_GetTable(nb).loco:IsAreaTraversable(unav)
 end
