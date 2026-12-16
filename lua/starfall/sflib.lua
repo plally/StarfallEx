@@ -2318,7 +2318,7 @@ end
 
 do
 	local string_sub = string.sub
-	local pattern_limits = {[0] = 2000000, 5000, 500, 150, 70, 40}
+	local pattern_limits = {[0] = 50000000, 15000, 500, 150, 70, 40} -- Worst case is about 200ms
 
 	local function isQuantifier(c)
 		return c == "?" or c == "*" or c == "+" or c == "-"
