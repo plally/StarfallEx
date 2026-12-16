@@ -78,10 +78,14 @@ function net.WriteStarfall(sfdata, callback, recipients)
 	end
 end
 
+SF.MaxTransferFiles = 4096
+
 function SF.CompressFiles(files)
+	local count = table.Count(files)
+	if count > SF.MaxTransferFiles then error("Too many files: " .. count .. " (max is " .. SF.MaxTransferFiles .. ")") end
 	local header = SF.StringStream()
 	header:writeInt32(0) --Legacy
-	header:writeInt32(table.Count(files))
+	header:writeInt32(count)
 	local filecodes = {""}
 	for filename, code in pairs(files) do
 		if #filename > 255 then error("File name too large: " .. #filename .. " (max is 255)") end
@@ -102,8 +106,10 @@ function SF.DecompressFiles(data)
 	data = util.Decompress(data, 64000000)
 	if not data or #data < 8 then error("Error decompressing starfall data!") end
 	local buff = SF.StringStream(data, 5)
+	local count = buff:readUInt32()
+	if count > SF.MaxTransferFiles then error("Too many files in starfall data: " .. count .. " (max is " .. SF.MaxTransferFiles .. ")") end
 	local headers = {}
-	for i=1, buff:readUInt32() do
+	for i=1, count do
 		headers[#headers + 1] = {name = buff:read(buff:readUInt32()), size = buff:readUInt32()}
 	end
 	local files = {}

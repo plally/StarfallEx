@@ -2317,24 +2317,59 @@ end
 
 
 do
-	local function checkregex(data, pattern)
-		local limits = {[0] = 50000000, 15000, 500, 150, 70, 40} -- Worst case is about 200ms
-		local stripped, nrepl, nrepl2
-		-- strip escaped things
-		stripped, nrepl = string.gsub(pattern, "%%.", "")
-		-- strip bracketed things
-		stripped, nrepl2 = string.gsub(stripped, "%[.-%]", "")
-		-- strip captures
-		stripped = string.gsub(stripped, "[()]", "")
-		-- Find extenders
-		local n = 0 for i in string.gmatch(stripped, "[%+%-%*]") do n = n + 1 end
-		local msg
-		if n<=#limits then
-			if #data*(#stripped + nrepl - n + nrepl2)>limits[n] then msg = n.." ext search length too long ("..limits[n].." max)" else return end
-		else
-			msg = "too many extenders"
+	local string_sub = string.sub
+	local pattern_limits = {[0] = 2000000, 5000, 500, 150, 70, 40}
+
+	local function isQuantifier(c)
+		return c == "?" or c == "*" or c == "+" or c == "-"
+	end
+
+	-- Parses the item starting at pattern[start]. Returns the position after it, the items and the extenders it adds
+	local function parseItem(pattern, start, len)
+		local c = string_sub(pattern, start, start)
+		local i = start + 1
+
+		-- Capture markers don't match any characters
+		if c == "(" or c == ")" then return i, 0, 0 end
+
+		if c == "%" then
+			local nextc = string_sub(pattern, i, i)
+			i = i + 1
+			if nextc == "b" then return i + 2, 1, 1 end
+			if nextc >= "1" and nextc <= "9" then return i, 1, 1 end
+		elseif c == "[" then
+			-- Skip to closing ']' (first char in the set is always considered part of the set, even if it's `]`)
+			if string_sub(pattern, i, i) == "^" then i = i + 1 end
+			for _ = 1, len do
+				if string_sub(pattern, i, i) == "%" then i = i + 1 end
+				i = i + 1
+				if i > len or string_sub(pattern, i, i) == "]" then break end
+			end
+			i = i + 1
 		end
-		SF.Throw("Regex is too complex! " .. msg, 3)
+
+		if isQuantifier(string_sub(pattern, i, i)) then return i + 1, 1, 1 end
+		return i, 1, 0
+	end
+
+	local function checkregex(data, pattern)
+		local extenders, items = 0, 0
+		local i, len = 1, #pattern
+
+		while i <= len do
+			local newPosition, itemCount, itemExtenders = parseItem(pattern, i, len)
+			i = newPosition
+			items = items + itemCount
+			extenders = extenders + itemExtenders
+		end
+
+		local limit = pattern_limits[extenders]
+		if not limit then
+			SF.Throw("Regex is too complex! too many extenders", 3)
+		end
+		if #data * items > limit then
+			SF.Throw("Regex is too complex! " .. extenders .. " ext search length too long (" .. limit .. " max)", 3)
+		end
 	end
 	SF.CheckPattern = checkregex
 
