@@ -180,8 +180,8 @@ function ENT:OnNavAreaChanged(old, new)
 	if ent_tbl.NavChangeCallbacks:isEmpty() then return end
 	local inst = ent_tbl.instance
 	ent_tbl.NavChangeCallbacks:run(inst,
-		inst.Types.NavArea.Wrap(old),
-		inst.Types.NavArea.Wrap(new))
+		inst.Types.LockedNavArea.Wrap(old),
+		inst.Types.LockedNavArea.Wrap(new))
 end
 
 function ENT:OnContact(colent)
