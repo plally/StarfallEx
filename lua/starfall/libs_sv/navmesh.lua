@@ -693,8 +693,6 @@ return function(instance)
 		entList:remove(nav)
 		navarea_meta.sf2sensitive[self] = nil
 		navarea_meta.sensitive2sf[nav] = nil
-		lnavarea_meta.sf2sensitive[self] = nil
-		lnavarea_meta.sensitive2sf[nav] = nil
 	end
 
 	--- Removes the given NavArea from the Closed List
@@ -729,7 +727,7 @@ return function(instance)
 	-- @param number how How we get from parent to us using NAV_TRAVERSE_TYPE
 	function navarea_methods:setParent(parent, how)
 		checkluatype(how, TYPE_NUMBER)
-		navunwrap(self):SetParent( lnavunwrap(parent), how )
+		navunwrap(self):SetParent( navunwrap(parent), how )
 	end
 
 	--- Sets the Place of the nav area.
@@ -756,7 +754,7 @@ return function(instance)
 	-- @name navarea_methods.disconnect
 	-- @param NavArea other The other NavArea to disconnect from.
 	function navarea_methods:disconnect(other)
-		navunwrap(self):Disconnect( lnavunwrap(other) )
+		navunwrap(self):Disconnect( navunwrap(other) )
 	end
 
 	--- Adds a hiding spot onto this nav area.
@@ -794,6 +792,6 @@ return function(instance)
 	--- Connects this CNavArea to another CNavArea with a one way connection. ( From this area to the target )
 	-- @param NavArea other The CNavArea this area leads to.
 	function navarea_methods:connectTo(other)
-		navunwrap(self):ConnectTo( lnavunwrap(other) )
+		navunwrap(self):ConnectTo( navunwrap(other) )
 	end
 end
