@@ -45,17 +45,6 @@ return function(instance)
 	local cunwrap = instance.Types.Color.Unwrap
 
 
-	-- Unwraps a mutable NavArea and ensures it was created by this instance.
-	-- Map nav areas (or other players' areas) must never be modifiable by chips.
-	local function ownednavunwrap(self)
-		local nav = navunwrap(self)
-		local register = entList.registryByEnt[nav]
-		if not register or register.instance ~= instance then
-			SF.Throw("You do not own this NavArea", 3)
-		end
-		return nav
-	end
-
 	local vunwrap1, vunwrap2
 	instance:AddHook("initialize", function()
 		vunwrap1, vunwrap2 = vec_meta.QuickUnwrap1, vec_meta.QuickUnwrap2
@@ -686,7 +675,7 @@ return function(instance)
 	-- @param number corner The corner(s) to drop, uses NAV_CORNER enums
 	function navarea_methods:placeOnGround(corner)
 		checkluatype(corner, TYPE_NUMBER)
-		ownednavunwrap(self):PlaceOnGround(corner)
+		navunwrap(self):PlaceOnGround(corner)
 	end
 
 	--- Removes a CNavArea from the Open List with the lowest cost to traverse to from the starting node, and returns it.
@@ -695,12 +684,12 @@ return function(instance)
 	function navarea_methods:popOpenList()
 		checkpermission(instance, nil, "navarea.openlist")
 
-		return lnavwrap( lnavunwrap(self):PopOpenList() )
+		return lnavwrap( navunwrap(self):PopOpenList() )
 	end
 
 	--- Removes the given NavArea.
 	function navarea_methods:remove()
-		local nav = ownednavunwrap(self)
+		local nav = navunwrap(self)
 		entList:remove(nav)
 		navarea_meta.sf2sensitive[self] = nil
 		navarea_meta.sensitive2sf[nav] = nil
@@ -710,14 +699,14 @@ return function(instance)
 
 	--- Removes the given NavArea from the Closed List
 	function navarea_methods:removeFromClosedList()
-		ownednavunwrap(self):Remove()
+		navunwrap(self):RemoveFromClosedList()
 	end
 
 	--- Sets the attributes for given CNavArea.
 	-- @param number attributes The attribute bitflag. See NAV_MESH enums
 	function navarea_methods:setAttributes(attributes)
 		checkluatype(attributes, TYPE_NUMBER)
-		ownednavunwrap(self):SetAttributes(attributes)
+		navunwrap(self):SetAttributes(attributes)
 	end
 
 	--- Sets the position of a corner of a nav area.
@@ -725,14 +714,14 @@ return function(instance)
 	-- @param Vector pos The new position to set.
 	function navarea_methods:setCorner(corner, pos)
 		checkluatype(corner, TYPE_NUMBER)
-		ownednavunwrap(self):SetCorner(corner, vunwrap1(pos))
+		navunwrap(self):SetCorner(corner, vunwrap1(pos))
 	end
 
 	--- Sets the cost from starting area this area when pathfinding.
 	-- @param number cost The cost so far
 	function navarea_methods:setCostSoFar(cost)
 		checkluatype(cost, TYPE_NUMBER)
-		ownednavunwrap(self):SetCostSoFar(cost)
+		navunwrap(self):SetCostSoFar(cost)
 	end
 
 	--- Sets the new parent of this CNavArea.
@@ -740,7 +729,7 @@ return function(instance)
 	-- @param number how How we get from parent to us using NAV_TRAVERSE_TYPE
 	function navarea_methods:setParent(parent, how)
 		checkluatype(how, TYPE_NUMBER)
-		ownednavunwrap(self):SetParent( navunwrap(parent), how )
+		navunwrap(self):SetParent( lnavunwrap(parent), how )
 	end
 
 	--- Sets the Place of the nav area.
@@ -748,26 +737,26 @@ return function(instance)
 	-- @param string? place Place to set. Leave as nil to remove place from NavArea
 	-- @return boolean True if operation succeeded, false otherwise.
 	function navarea_methods:setPlace(place)
-		return ownednavunwrap(self):SetPlace(place or '')
+		return navunwrap(self):SetPlace(place or '')
 	end
 
 	--- Sets the total cost when passing from starting area to the goal area through this node.
 	-- @param number cost The total cost of the path to set. (>= 0)
 	function navarea_methods:setTotalCost(cost)
 		checkluatype(cost, TYPE_NUMBER)
-		ownednavunwrap(self):SetTotalCost( math.max(0, cost) )
+		navunwrap(self):SetTotalCost( math.max(0, cost) )
 	end
 
 	--- Moves this open list to appropriate position based on its CNavArea:getTotalCost compared to the total cost of other areas in the open list.
 	function navarea_methods:updateOnOpenList()
-		ownednavunwrap(self):UpdateOnOpenList()
+		navunwrap(self):UpdateOnOpenList()
 	end
 
 	--- Disconnects this nav area from given area or ladder. (Only disconnects one way)
 	-- @name navarea_methods.disconnect
 	-- @param NavArea other The other NavArea to disconnect from.
 	function navarea_methods:disconnect(other)
-		ownednavunwrap(self):Disconnect( navunwrap(other) )
+		navunwrap(self):Disconnect( lnavunwrap(other) )
 	end
 
 	--- Adds a hiding spot onto this nav area.
@@ -782,29 +771,29 @@ return function(instance)
 	-- @param number? flags Bit flags describing what kind of hiding spot this is (default: 7).
 	function navarea_methods:addHidingSpot(pos, flags)
 		if flags~=nil then checkluatype(flags, TYPE_NUMBER) end
-		ownednavunwrap(self):AddHidingSpot( vunwrap1(pos), flags )
+		navunwrap(self):AddHidingSpot( vunwrap1(pos), flags )
 	end
 
 	--- Adds this CNavArea to the closed list, a list of areas that have been checked by A* pathfinding algorithm.
 	function navarea_methods:addToClosedList()
-		ownednavunwrap(self):AddToClosedList()
+		navunwrap(self):AddToClosedList()
 	end
 
 	--- Adds this CNavArea to the Open List.
 	-- Requires `navarea.openlist` permission
 	function navarea_methods:addToOpenList()
 		checkpermission(instance, nil, "navarea.openlist")
-		ownednavunwrap(self):AddToOpenList()
+		navunwrap(self):AddToOpenList()
 	end
 
 	--- Clears the open and closed lists for a new search.
 	function navarea_methods:clearSearchLists()
-		ownednavunwrap(self):ClearSearchLists()
+		navunwrap(self):ClearSearchLists()
 	end
 
 	--- Connects this CNavArea to another CNavArea with a one way connection. ( From this area to the target )
 	-- @param NavArea other The CNavArea this area leads to.
 	function navarea_methods:connectTo(other)
-		ownednavunwrap(self):ConnectTo( navunwrap(other) )
+		navunwrap(self):ConnectTo( lnavunwrap(other) )
 	end
 end
